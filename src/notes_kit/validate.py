@@ -1,6 +1,7 @@
 """Validate a folder of markdown notes against the project's `[tool.notes-kit]` config.
 
-Notes are keyed by filename stem. References and [[wikilinks]] resolve against those stems.
+Notes are keyed by filename stem. References resolve against those stems; [[wikilinks]] also
+resolve against `link-targets` files and `aliases`, optionally ignoring case.
 Checks: frontmatter present and parseable, schema per type, id field = filename, unique ids,
 expected type per folder, filename pattern, leftover placeholders, references, wikilinks.
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,7 +22,7 @@ import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
 KEBAB = r"^[a-z0-9]+(-[a-z0-9]+)*$"
-WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]")
+WIKILINK = re.compile(r"\[\[([^\]]+)\]\]")
 FM_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n(.*))?\Z", re.S)
 
 
@@ -65,7 +67,12 @@ class Config:
     filename: str = ""  # regex for filename stems, or "kebab"
     placeholder: str = ""  # regex for unfilled template text
     wikilinks: bool = True
-    skip: list[str] = field(default_factory=lambda: ["CLAUDE.md", "README.md"])
+    skip: list[str] = field(default_factory=lambda: ["CLAUDE.md", "README.md"])  # filename globs
+    exclude: list[str] = field(default_factory=lambda: [".git", ".venv", "node_modules"])  # folder names never read
+    link_targets: list[str] = field(default_factory=list)  # more folders whose *.md files links may point at
+    aliases: str = ""  # frontmatter field whose values are also link targets
+    links_ignore_case: bool = False
+    frontmatter_links: bool = False  # also check [[links]] written in the frontmatter
     warnings: list[str] = field(default_factory=list)  # checks (see CHECKS) that only warn
     warn_types: list[str] = field(default_factory=list)  # types whose schema findings only warn
     require_schema: bool = True  # a type with no schema is a "schema" finding; False skips it
@@ -96,6 +103,7 @@ class Note:
     rel: str  # path relative to the project root, with forward slashes
     meta: dict
     body: str
+    head: str = ""  # the raw frontmatter block, `---` lines included
 
     @property
     def stem(self) -> str:
@@ -112,7 +120,7 @@ def split_frontmatter(text: str) -> tuple[dict | None, str]:
     Raises yaml.YAMLError for frontmatter that isn't valid YAML. Blank fields are dropped,
     since a blank template field means "not set".
     """
-    text = text.removeprefix("﻿")
+    text = text.removeprefix("\ufeff")
     m = FM_RE.match(text)
     if not m:
         return None, text
@@ -122,11 +130,24 @@ def split_frontmatter(text: str) -> tuple[dict | None, str]:
     return {k: v for k, v in meta.items() if v is not None}, m.group(2) or ""
 
 
-def note_files(cfg: Config):
-    for d in cfg.dirs:
+def _md_files(cfg: Config, dirs: list[str]):
+    for d in dirs:
         for path in sorted((cfg.root / d).rglob("*.md")):
-            if path.name not in cfg.skip:
+            if not any(part in cfg.exclude for part in path.relative_to(cfg.root).parts[:-1]):
                 yield path
+
+
+def note_files(cfg: Config):
+    for path in _md_files(cfg, cfg.dirs):
+        if not any(fnmatchcase(path.name, pat) for pat in cfg.skip):
+            yield path
+
+
+def link_target(raw: str) -> str:
+    """`[[folder/Name#Heading|label]]` -> `Name`: drop the label, heading, block id and folders."""
+    for sep in "|#^":
+        raw = raw.split(sep)[0]
+    return re.split(r"[\\/]", raw)[-1].strip()
 
 
 def load_validators(cfg: Config) -> dict[str, Draft202012Validator]:
@@ -163,7 +184,8 @@ def load(cfg: Config) -> tuple[dict[str, Note], list[Problem]]:
         if path.stem in notes:
             problems.append(cfg.problem(f"{rel}: duplicate id '{path.stem}' (also {notes[path.stem].rel})", "duplicate"))
             continue
-        notes[path.stem] = Note(path, rel, meta, body)
+        text = text.removeprefix("\ufeff")
+        notes[path.stem] = Note(path, rel, meta, body, text[: len(text) - len(body)])
     return notes, problems
 
 
@@ -172,6 +194,7 @@ def check(cfg: Config, notes: dict[str, Note]) -> list[Problem]:
     validators = load_validators(cfg)
     filename = re.compile(KEBAB if cfg.filename == "kebab" else cfg.filename) if cfg.filename else None
     problems: list[Problem] = []
+    targets = _link_targets(cfg, notes) if cfg.wikilinks else set()
 
     for note in notes.values():
         rel, meta = note.rel, note.meta
@@ -204,10 +227,24 @@ def check(cfg: Config, notes: dict[str, Note]) -> list[Problem]:
                 elif target_type and target.type != target_type:
                     add(f"{fld} -> '{v}' is a {target.type}, expected {target_type}", "refs")
         if cfg.wikilinks:
-            for link in WIKILINK.findall(note.body):
-                if link.strip() not in notes:
+            seen = set()
+            for raw in WIKILINK.findall((note.head if cfg.frontmatter_links else "") + note.body):
+                link = link_target(raw)
+                key = link.lower() if cfg.links_ignore_case else link
+                if link and key not in targets and key not in seen:
+                    seen.add(key)
                     add(f"broken link [[{link}]]", "wikilinks")
     return problems
+
+
+def _link_targets(cfg: Config, notes: dict[str, Note]) -> set[str]:
+    """Everything a [[link]] may name: note stems, `link-targets` files, aliases."""
+    names = set(notes) | {p.stem for p in _md_files(cfg, cfg.link_targets)}
+    if cfg.aliases:
+        for note in notes.values():
+            vals = note.meta.get(cfg.aliases)
+            names.update(str(v) for v in (vals if isinstance(vals, list) else [vals] if vals else []))
+    return {n.lower() for n in names} if cfg.links_ignore_case else names
 
 
 def _folder_type(cfg: Config, note: Note) -> str | None:

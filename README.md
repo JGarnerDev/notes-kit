@@ -46,6 +46,12 @@ warnings = ["id"]             # checks that only warn: frontmatter, yaml, duplic
                               # filename, folder, schema, id, refs, wikilinks. Default: none
 warn-types = ["spell"]        # types whose schema findings only warn (not yet enforced)
 require-schema = true         # default; false lets types without a schema pass
+skip = ["CLAUDE.md", "_*"]    # filename globs; default CLAUDE.md, README.md
+exclude = ["drafts"]          # folder names never read; default .git, .venv, node_modules
+link-targets = ["."]          # more folders whose *.md files links may name
+aliases = "aliases"           # field whose values links may name; default: none
+links-ignore-case = false     # default
+frontmatter-links = false     # default; true checks [[links]] in frontmatter too
 
 [tool.notes-kit.types]        # type -> schema name, when they differ
 mechanic = "knowledge"

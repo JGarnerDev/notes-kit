@@ -1,6 +1,6 @@
 [project]
 name = "notes-kit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Shared validator for markdown notes with YAML frontmatter: JSON Schemas, ids, references and wikilinks, configured per project."
 requires-python = ">=3.14"
 dependencies = [

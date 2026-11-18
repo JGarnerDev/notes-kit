@@ -108,3 +108,29 @@ def test_report(tmp_path, capsys):
                                                     "1 notes, 2 error(s), 1 warning(s)"]
     assert report({"a": 1}, problems[1:2], quiet=True) == 0
     assert capsys.readouterr().out.splitlines() == ["ok: 1 notes, 1 warning(s) (hidden by --quiet)"]
+
+
+def test_engine_style_links(tmp_path):
+    files = {
+        "notes/Strahd.md": "---\ntype: pilot\nid: Strahd\naliases: [the Devil]\nhome: '[[Castle]]'\n---\n"
+                           "[[the devil]] [[lore/Deep/Barovia#History|B]] [[Missing]] [[missing]] [[Ghost^b1]]\n",
+        "notes/_template.md": "no frontmatter, skipped",
+        "notes/drafts/x.md": "excluded folder",
+        "lore/Deep/Barovia.md": "a link target, not a note",
+    }
+    _, problems = make(tmp_path, files, aliases="aliases", links_ignore_case=True, frontmatter_links=True,
+                       link_targets=["lore"], skip=["_*"], exclude=["drafts"])
+    assert problems == ["notes/Strahd.md: broken link [[Castle]]", "notes/Strahd.md: broken link [[Missing]]",
+                        "notes/Strahd.md: broken link [[Ghost]]"]
+
+
+def test_links_case_sensitive_by_default(tmp_path):
+    files = {"notes/ana.md": note("pilot", "ana", "", "[[Ana]] [[ana]]")}
+    _, problems = make(tmp_path, files)
+    assert problems == ["notes/ana.md: broken link [[Ana]]"]
+
+
+def test_note_head(tmp_path):
+    notes, _ = make(tmp_path, {"notes/ana.md": "\ufeff" + note("pilot", "ana", "", "body\n")})
+    assert notes["ana"].head == "---\ntype: pilot\nid: ana\n---\n"
+    assert notes["ana"].body == "body\n"

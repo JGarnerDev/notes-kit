@@ -2,6 +2,17 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.3.0 — 2026-11-18
+
+### Added
+
+- Link options for vaults like the dnd engine's: `aliases` (a field whose values are link targets), `link-targets` (more folders whose files links may name), `links-ignore-case`, `frontmatter-links` (check links in frontmatter too), `exclude` (folder names never read). `Note.head` holds the raw frontmatter
+
+### Changed
+
+- `skip` takes filename globs (`_*`, `*template*`); plain names work as before
+- A link's folder path and `^block` id are dropped before it is resolved, as Obsidian does, and each broken target is reported once per note
+
 ## 0.2.0 — 2026-11-18
 
 ### Added
