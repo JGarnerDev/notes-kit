@@ -76,3 +76,35 @@ def test_split_frontmatter_bom_crlf_blank():
     assert meta == {"id": "a", "added": "2026-01-02"}
     assert body == "body"
     assert split_frontmatter("plain") == (None, "plain")
+
+
+def test_warnings_and_warn_types(tmp_path):
+    files = {"notes/ana.md": note("pilot", "anna", "", "[[nope]]"),
+             "notes/atlas.md": note("mech", "atlas", "added: someday\n")}
+    _, problems = make(tmp_path, files, warnings=["id"], warn_types=["mech"])
+    sev = {p: p.severity for p in problems}
+    assert sev["notes/ana.md: id 'anna' must equal filename 'ana'"] == "warning"
+    assert sev["notes/ana.md: broken link [[nope]]"] == "error"
+    assert sev["notes/atlas.md: added: 'someday' is not a 'date'"] == "warning"
+    assert {p.check for p in problems} == {"id", "wikilinks", "schema"}
+
+
+def test_require_schema_off(tmp_path):
+    _, problems = make(tmp_path, {"notes/y.md": note("tank", "y")}, require_schema=False)
+    assert problems == []
+
+
+def test_unknown_warning_check(tmp_path):
+    import pytest
+    with pytest.raises(SystemExit, match="unknown check"):
+        Config(root=tmp_path, dirs=[], warnings=["typo"])
+
+
+def test_report(tmp_path, capsys):
+    from notes_kit import Problem, report
+    problems = [Problem("a.md: bad", "id"), Problem("b.md: meh", "id", "warning"), "c.md: plain text"]
+    assert report({"a": 1}, problems) == 1
+    assert capsys.readouterr().out.splitlines() == ["a.md: bad", "c.md: plain text", "warning: b.md: meh",
+                                                    "1 notes, 2 error(s), 1 warning(s)"]
+    assert report({"a": 1}, problems[1:2], quiet=True) == 0
+    assert capsys.readouterr().out.splitlines() == ["ok: 1 notes, 1 warning(s) (hidden by --quiet)"]

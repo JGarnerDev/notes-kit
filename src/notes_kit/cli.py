@@ -9,16 +9,27 @@ from pathlib import Path
 from .validate import Config, validate
 
 
-def report(notes: dict, problems: list[str]) -> int:
-    """Print problems and a summary line; return the exit code. Projects reuse this."""
-    for p in problems:
+def report(notes: dict, problems: list[str], quiet: bool = False) -> int:
+    """Print errors, then warnings (unless quiet), then a summary line; return the exit code.
+
+    Plain strings count as errors, so projects can append their own findings as text.
+    """
+    errors = [p for p in problems if getattr(p, "severity", "error") == "error"]
+    warnings = [p for p in problems if getattr(p, "severity", "error") == "warning"]
+    for p in errors:
         print(p)
-    print(f"{len(notes)} notes, {len(problems)} problem(s)" if problems else f"ok: {len(notes)} notes")
-    return 1 if problems else 0
+    if not quiet:
+        for p in warnings:
+            print(f"warning: {p}")
+    summary = f"{len(notes)} notes, {len(errors)} error(s)" if errors else f"ok: {len(notes)} notes"
+    if warnings:
+        summary += f", {len(warnings)} warning(s)" + (" (hidden by --quiet)" if quiet else "")
+    print(summary)
+    return 1 if errors else 0
 
 
 def cmd_validate(args) -> int:
-    return report(*validate(Config.load(Path(args.root).resolve())))
+    return report(*validate(Config.load(Path(args.root).resolve())), quiet=args.quiet)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     v = sub.add_parser("validate", help="check notes against the project's [tool.notes-kit] config")
     v.add_argument("--root", default=".", help="project folder holding pyproject.toml (default: current)")
+    v.add_argument("--quiet", action="store_true", help="print errors only, not warnings")
     v.set_defaults(func=cmd_validate)
     args = parser.parse_args(argv)
     return args.func(args)

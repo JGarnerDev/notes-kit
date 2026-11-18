@@ -22,6 +22,8 @@ For every `*.md` under the configured folders (except `CLAUDE.md` and `README.md
 
 Notes are keyed by filename stem; references and links resolve against those.
 
+Every finding is an error unless the config makes it a warning. Only errors fail validation (exit code 1). `notes-kit validate --quiet` prints errors only.
+
 ## Using it in a project
 
 ```toml
@@ -40,6 +42,10 @@ id-field = "id"               # default; "" turns the check off
 filename = "kebab"            # or a regex; default: no check
 placeholder = '\{\{[^}]*\}\}' # default: no check
 wikilinks = true              # default
+warnings = ["id"]             # checks that only warn: frontmatter, yaml, duplicate, placeholder,
+                              # filename, folder, schema, id, refs, wikilinks. Default: none
+warn-types = ["spell"]        # types whose schema findings only warn (not yet enforced)
+require-schema = true         # default; false lets types without a schema pass
 
 [tool.notes-kit.types]        # type -> schema name, when they differ
 mechanic = "knowledge"
@@ -59,6 +65,7 @@ from notes_kit import Config, report, validate
 
 notes, problems = validate(Config.load(ROOT))
 problems += my_project_checks(notes)   # notes: {stem: Note(path, rel, meta, body)}
+# a plain string is an error; Problem(text, check, "warning") is a warning
 sys.exit(report(notes, problems))
 ```
 

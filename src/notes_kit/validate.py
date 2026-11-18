@@ -3,6 +3,10 @@
 Notes are keyed by filename stem. References and [[wikilinks]] resolve against those stems.
 Checks: frontmatter present and parseable, schema per type, id field = filename, unique ids,
 expected type per folder, filename pattern, leftover placeholders, references, wikilinks.
+
+Each finding is a `Problem`: a plain string that also carries its check name and severity.
+Checks listed in `warnings` (and schema findings for types in `warn-types`) are warnings;
+everything else is an error. Only errors fail validation.
 """
 
 from __future__ import annotations
@@ -30,6 +34,25 @@ Loader.yaml_implicit_resolvers = {
 }
 
 
+CHECKS = ("frontmatter", "yaml", "duplicate", "placeholder", "filename", "folder", "schema", "id", "refs", "wikilinks")
+
+
+class Problem(str):
+    """A finding: `<path>: <what is wrong>`, plus `.check` and `.severity` ("error" or "warning")."""
+
+    check: str
+    severity: str
+
+    def __new__(cls, text: str, check: str = "", severity: str = "error") -> Problem:
+        self = super().__new__(cls, text)
+        self.check, self.severity = check, severity
+        return self
+
+    @property
+    def is_error(self) -> bool:
+        return self.severity == "error"
+
+
 @dataclass
 class Config:
     root: Path
@@ -43,6 +66,18 @@ class Config:
     placeholder: str = ""  # regex for unfilled template text
     wikilinks: bool = True
     skip: list[str] = field(default_factory=lambda: ["CLAUDE.md", "README.md"])
+    warnings: list[str] = field(default_factory=list)  # checks (see CHECKS) that only warn
+    warn_types: list[str] = field(default_factory=list)  # types whose schema findings only warn
+    require_schema: bool = True  # a type with no schema is a "schema" finding; False skips it
+
+    def __post_init__(self):
+        unknown = set(self.warnings) - set(CHECKS)
+        if unknown:
+            raise SystemExit(f"[tool.notes-kit] warnings: unknown check(s) {sorted(unknown)}; known: {', '.join(CHECKS)}")
+
+    def problem(self, text: str, check: str, kind=None) -> Problem:
+        warn = check in self.warnings or (check == "schema" and kind in self.warn_types)
+        return Problem(text, check, "warning" if warn else "error")
 
     @classmethod
     def load(cls, root: Path) -> Config:
@@ -103,10 +138,10 @@ def load_validators(cfg: Config) -> dict[str, Draft202012Validator]:
     }
 
 
-def load(cfg: Config) -> tuple[dict[str, Note], list[str]]:
+def load(cfg: Config) -> tuple[dict[str, Note], list[Problem]]:
     """Read every note. Returns (notes by stem, problems found while reading)."""
     notes: dict[str, Note] = {}
-    problems: list[str] = []
+    problems: list[Problem] = []
     placeholder = re.compile(cfg.placeholder) if cfg.placeholder else None
     for path in note_files(cfg):
         rel = path.relative_to(cfg.root).as_posix()
@@ -114,59 +149,64 @@ def load(cfg: Config) -> tuple[dict[str, Note], list[str]]:
         leftovers = list(placeholder.finditer(text)) if placeholder else []
         for m in leftovers:
             line = text[: m.start()].count("\n") + 1
-            problems.append(f"{rel}: line {line}: leftover placeholder {m.group()}")
+            problems.append(cfg.problem(f"{rel}: line {line}: leftover placeholder {m.group()}", "placeholder"))
         try:
             meta, body = split_frontmatter(text)
         except yaml.YAMLError as e:
             # Unfilled placeholders often break YAML; then the leftovers above are the report.
             if not leftovers:
-                problems.append(f"{rel}: bad YAML: {e}")
+                problems.append(cfg.problem(f"{rel}: bad YAML: {e}", "yaml"))
             continue
         if meta is None:
-            problems.append(f"{rel}: missing frontmatter")
+            problems.append(cfg.problem(f"{rel}: missing frontmatter", "frontmatter"))
             continue
         if path.stem in notes:
-            problems.append(f"{rel}: duplicate id '{path.stem}' (also {notes[path.stem].rel})")
+            problems.append(cfg.problem(f"{rel}: duplicate id '{path.stem}' (also {notes[path.stem].rel})", "duplicate"))
             continue
         notes[path.stem] = Note(path, rel, meta, body)
     return notes, problems
 
 
-def check(cfg: Config, notes: dict[str, Note]) -> list[str]:
+def check(cfg: Config, notes: dict[str, Note]) -> list[Problem]:
     """Per-note checks plus references and wikilinks across notes."""
     validators = load_validators(cfg)
     filename = re.compile(KEBAB if cfg.filename == "kebab" else cfg.filename) if cfg.filename else None
-    problems: list[str] = []
+    problems: list[Problem] = []
 
     for note in notes.values():
         rel, meta = note.rel, note.meta
+
+        def add(text: str, check: str) -> None:
+            problems.append(cfg.problem(f"{rel}: {text}", check, note.type))
+
         if filename and not filename.match(note.stem):
-            problems.append(f"{rel}: filename '{note.stem}' does not match {filename.pattern}")
+            add(f"filename '{note.stem}' does not match {filename.pattern}", "filename")
         want = _folder_type(cfg, note)
         if want and note.type != want:
-            problems.append(f"{rel}: type '{note.type}' does not match its folder ({want})")
+            add(f"type '{note.type}' does not match its folder ({want})", "folder")
         schema = cfg.types.get(note.type, note.type)
         if not isinstance(schema, str) or schema not in validators:
-            problems.append(f"{rel}: no schema for type '{note.type}'")
+            if cfg.require_schema:
+                add(f"no schema for type '{note.type}'", "schema")
         else:
             for e in validators[schema].iter_errors(meta):
                 loc = "/".join(str(p) for p in e.absolute_path) or "(root)"
-                problems.append(f"{rel}: {loc}: {e.message}")
+                add(f"{loc}: {e.message}", "schema")
         if cfg.id_field and meta.get(cfg.id_field) != note.stem:
-            problems.append(f"{rel}: {cfg.id_field} '{meta.get(cfg.id_field)}' must equal filename '{note.stem}'")
+            add(f"{cfg.id_field} '{meta.get(cfg.id_field)}' must equal filename '{note.stem}'", "id")
 
         for fld, target_type in cfg.refs.items():
             vals = meta.get(fld)
             for v in vals if isinstance(vals, list) else [vals] if vals else []:
                 target = notes.get(v) if isinstance(v, str) else None
                 if target is None:
-                    problems.append(f"{rel}: {fld} -> '{v}' does not exist")
+                    add(f"{fld} -> '{v}' does not exist", "refs")
                 elif target_type and target.type != target_type:
-                    problems.append(f"{rel}: {fld} -> '{v}' is a {target.type}, expected {target_type}")
+                    add(f"{fld} -> '{v}' is a {target.type}, expected {target_type}", "refs")
         if cfg.wikilinks:
             for link in WIKILINK.findall(note.body):
                 if link.strip() not in notes:
-                    problems.append(f"{rel}: broken link [[{link}]]")
+                    add(f"broken link [[{link}]]", "wikilinks")
     return problems
 
 
@@ -180,7 +220,7 @@ def _folder_type(cfg: Config, note: Note) -> str | None:
     return best[1] if best else None
 
 
-def validate(cfg: Config) -> tuple[dict[str, Note], list[str]]:
+def validate(cfg: Config) -> tuple[dict[str, Note], list[Problem]]:
     """Load and check everything. Returns the notes (for project-specific checks) and the problems."""
     notes, problems = load(cfg)
     return notes, problems + check(cfg, notes)
