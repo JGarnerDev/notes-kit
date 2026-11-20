@@ -2,6 +2,16 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.4.0 — 2026-11-20
+
+### Added
+
+- Shared formatting and lint setup from the hub starter: `.editorconfig`, `.gitattributes`, `ruff.toml` (ruff 0.17.6 via `uvx`), and `.claude/rules/LINT.md`, which says how to avoid each lint error (a line is added after each hand fix). The pre-commit hook formats and lints staged code; ruff errors block the commit.
+
+### Changed
+
+- Code reformatted with `ruff format`, and `ruff check` fixes applied; no behavior change.
+
 ## 0.3.0 — 2026-11-18
 
 ### Added

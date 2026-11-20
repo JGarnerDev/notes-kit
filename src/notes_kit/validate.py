@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import re
 import tomllib
-from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import yaml
@@ -226,7 +226,7 @@ def check(cfg: Config, notes: dict[str, Note]) -> list[Problem]:
     for note in notes.values():
         rel, meta = note.rel, note.meta
 
-        def add(text: str, check: str) -> None:
+        def add(text: str, check: str, rel: str = rel, note=note) -> None:
             problems.append(cfg.problem(f"{rel}: {text}", check, note.type))
 
         if filename and not filename.match(note.stem):

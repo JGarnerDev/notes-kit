@@ -1,0 +1,5 @@
+# Bulk reformats, skipped by git blame and GitHub.
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Reformat with ruff format
+c899185447a0ac70ebcf512f0a1e22804a98ffde
