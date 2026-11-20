@@ -36,7 +36,18 @@ Loader.yaml_implicit_resolvers = {
 }
 
 
-CHECKS = ("frontmatter", "yaml", "duplicate", "placeholder", "filename", "folder", "schema", "id", "refs", "wikilinks")
+CHECKS = (
+    "frontmatter",
+    "yaml",
+    "duplicate",
+    "placeholder",
+    "filename",
+    "folder",
+    "schema",
+    "id",
+    "refs",
+    "wikilinks",
+)
 
 
 class Problem(str):
@@ -61,15 +72,21 @@ class Config:
     dirs: list[str]  # scanned recursively for *.md
     schemas: str = "schemas"  # folder of <name>.schema.yaml
     types: dict[str, str] = field(default_factory=dict)  # type -> schema name; default: same name
-    folders: dict[str, str] = field(default_factory=dict)  # folder -> type every note in it must have
+    folders: dict[str, str] = field(
+        default_factory=dict
+    )  # folder -> type every note in it must have
     refs: dict[str, str] = field(default_factory=dict)  # field -> target type ("" = any note)
     id_field: str = "id"  # must equal the filename stem; "" turns the check off
     filename: str = ""  # regex for filename stems, or "kebab"
     placeholder: str = ""  # regex for unfilled template text
     wikilinks: bool = True
     skip: list[str] = field(default_factory=lambda: ["CLAUDE.md", "README.md"])  # filename globs
-    exclude: list[str] = field(default_factory=lambda: [".git", ".venv", "node_modules"])  # folder names never read
-    link_targets: list[str] = field(default_factory=list)  # more folders whose *.md files links may point at
+    exclude: list[str] = field(
+        default_factory=lambda: [".git", ".venv", "node_modules"]
+    )  # folder names never read
+    link_targets: list[str] = field(
+        default_factory=list
+    )  # more folders whose *.md files links may point at
     aliases: str = ""  # frontmatter field whose values are also link targets
     links_ignore_case: bool = False
     frontmatter_links: bool = False  # also check [[links]] written in the frontmatter
@@ -80,7 +97,9 @@ class Config:
     def __post_init__(self):
         unknown = set(self.warnings) - set(CHECKS)
         if unknown:
-            raise SystemExit(f"[tool.notes-kit] warnings: unknown check(s) {sorted(unknown)}; known: {', '.join(CHECKS)}")
+            raise SystemExit(
+                f"[tool.notes-kit] warnings: unknown check(s) {sorted(unknown)}; known: {', '.join(CHECKS)}"
+            )
 
     def problem(self, text: str, check: str, kind=None) -> Problem:
         warn = check in self.warnings or (check == "schema" and kind in self.warn_types)
@@ -170,7 +189,9 @@ def load(cfg: Config) -> tuple[dict[str, Note], list[Problem]]:
         leftovers = list(placeholder.finditer(text)) if placeholder else []
         for m in leftovers:
             line = text[: m.start()].count("\n") + 1
-            problems.append(cfg.problem(f"{rel}: line {line}: leftover placeholder {m.group()}", "placeholder"))
+            problems.append(
+                cfg.problem(f"{rel}: line {line}: leftover placeholder {m.group()}", "placeholder")
+            )
         try:
             meta, body = split_frontmatter(text)
         except yaml.YAMLError as e:
@@ -182,7 +203,11 @@ def load(cfg: Config) -> tuple[dict[str, Note], list[Problem]]:
             problems.append(cfg.problem(f"{rel}: missing frontmatter", "frontmatter"))
             continue
         if path.stem in notes:
-            problems.append(cfg.problem(f"{rel}: duplicate id '{path.stem}' (also {notes[path.stem].rel})", "duplicate"))
+            problems.append(
+                cfg.problem(
+                    f"{rel}: duplicate id '{path.stem}' (also {notes[path.stem].rel})", "duplicate"
+                )
+            )
             continue
         text = text.removeprefix("\ufeff")
         notes[path.stem] = Note(path, rel, meta, body, text[: len(text) - len(body)])
@@ -192,7 +217,9 @@ def load(cfg: Config) -> tuple[dict[str, Note], list[Problem]]:
 def check(cfg: Config, notes: dict[str, Note]) -> list[Problem]:
     """Per-note checks plus references and wikilinks across notes."""
     validators = load_validators(cfg)
-    filename = re.compile(KEBAB if cfg.filename == "kebab" else cfg.filename) if cfg.filename else None
+    filename = (
+        re.compile(KEBAB if cfg.filename == "kebab" else cfg.filename) if cfg.filename else None
+    )
     problems: list[Problem] = []
     targets = _link_targets(cfg, notes) if cfg.wikilinks else set()
 
@@ -216,7 +243,9 @@ def check(cfg: Config, notes: dict[str, Note]) -> list[Problem]:
                 loc = "/".join(str(p) for p in e.absolute_path) or "(root)"
                 add(f"{loc}: {e.message}", "schema")
         if cfg.id_field and meta.get(cfg.id_field) != note.stem:
-            add(f"{cfg.id_field} '{meta.get(cfg.id_field)}' must equal filename '{note.stem}'", "id")
+            add(
+                f"{cfg.id_field} '{meta.get(cfg.id_field)}' must equal filename '{note.stem}'", "id"
+            )
 
         for fld, target_type in cfg.refs.items():
             vals = meta.get(fld)
@@ -243,7 +272,9 @@ def _link_targets(cfg: Config, notes: dict[str, Note]) -> set[str]:
     if cfg.aliases:
         for note in notes.values():
             vals = note.meta.get(cfg.aliases)
-            names.update(str(v) for v in (vals if isinstance(vals, list) else [vals] if vals else []))
+            names.update(
+                str(v) for v in (vals if isinstance(vals, list) else [vals] if vals else [])
+            )
     return {n.lower() for n in names} if cfg.links_ignore_case else names
 
 

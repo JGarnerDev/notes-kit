@@ -33,10 +33,14 @@ def cmd_validate(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="notes-kit", description="Validate markdown notes with YAML frontmatter.")
+    parser = argparse.ArgumentParser(
+        prog="notes-kit", description="Validate markdown notes with YAML frontmatter."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     v = sub.add_parser("validate", help="check notes against the project's [tool.notes-kit] config")
-    v.add_argument("--root", default=".", help="project folder holding pyproject.toml (default: current)")
+    v.add_argument(
+        "--root", default=".", help="project folder holding pyproject.toml (default: current)"
+    )
     v.add_argument("--quiet", action="store_true", help="print errors only, not warnings")
     v.set_defaults(func=cmd_validate)
     args = parser.parse_args(argv)

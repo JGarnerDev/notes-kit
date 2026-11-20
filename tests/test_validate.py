@@ -29,8 +29,13 @@ def note(kind: str, nid: str, extra: str = "", body: str = "") -> str:
 
 
 def test_clean(tmp_path):
-    notes, problems = make(tmp_path, {"notes/ana.md": note("pilot", "ana", "added: 2026-11-18\n", "Flies [[atlas]].\n"),
-                                      "notes/atlas.md": note("mech", "atlas")})
+    notes, problems = make(
+        tmp_path,
+        {
+            "notes/ana.md": note("pilot", "ana", "added: 2026-11-18\n", "Flies [[atlas]].\n"),
+            "notes/atlas.md": note("mech", "atlas"),
+        },
+    )
     assert problems == []
     assert set(notes) == {"ana", "atlas"}
 
@@ -42,8 +47,10 @@ def test_schema_id_and_date(tmp_path):
 
 
 def test_refs_and_links(tmp_path):
-    files = {"notes/ana.md": note("pilot", "ana", "assigned: [atlas, ana, ghost]\n", "[[nope|alias]]"),
-             "notes/atlas.md": note("mech", "atlas")}
+    files = {
+        "notes/ana.md": note("pilot", "ana", "assigned: [atlas, ana, ghost]\n", "[[nope|alias]]"),
+        "notes/atlas.md": note("mech", "atlas"),
+    }
     _, problems = make(tmp_path, files, refs={"assigned": "mech"})
     assert "notes/ana.md: assigned -> 'ana' is a pilot, expected mech" in problems
     assert "notes/ana.md: assigned -> 'ghost' does not exist" in problems
@@ -51,19 +58,30 @@ def test_refs_and_links(tmp_path):
 
 
 def test_folders_types_filename_placeholder(tmp_path):
-    files = {"notes/mechs/Bad.md": note("pilot", "Bad", "name: {{Name}}\n"),
-             "notes/mechs/ok.md": note("mech", "ok", "", "[TBD]")}
-    _, problems = make(tmp_path, files, folders={"notes/mechs": "mech"}, filename="kebab",
-                       placeholder=r"\{\{[^}]*\}\}|\[TBD\]")
+    files = {
+        "notes/mechs/Bad.md": note("pilot", "Bad", "name: {{Name}}\n"),
+        "notes/mechs/ok.md": note("mech", "ok", "", "[TBD]"),
+    }
+    _, problems = make(
+        tmp_path,
+        files,
+        folders={"notes/mechs": "mech"},
+        filename="kebab",
+        placeholder=r"\{\{[^}]*\}\}|\[TBD\]",
+    )
     assert "notes/mechs/Bad.md: line 4: leftover placeholder {{Name}}" in problems
     assert not any("bad YAML" in p for p in problems)  # placeholder explains the broken YAML
     assert "notes/mechs/ok.md: line 5: leftover placeholder [TBD]" in problems
 
 
 def test_duplicates_unknown_type_missing_frontmatter(tmp_path):
-    files = {"notes/a/x.md": note("pilot", "x"), "notes/b/x.md": note("pilot", "x"),
-             "notes/y.md": note("tank", "y"), "notes/z.md": "no frontmatter",
-             "notes/CLAUDE.md": "skipped"}
+    files = {
+        "notes/a/x.md": note("pilot", "x"),
+        "notes/b/x.md": note("pilot", "x"),
+        "notes/y.md": note("tank", "y"),
+        "notes/z.md": "no frontmatter",
+        "notes/CLAUDE.md": "skipped",
+    }
     _, problems = make(tmp_path, files)
     assert "notes/b/x.md: duplicate id 'x' (also notes/a/x.md)" in problems
     assert "notes/y.md: no schema for type 'tank'" in problems
@@ -72,15 +90,19 @@ def test_duplicates_unknown_type_missing_frontmatter(tmp_path):
 
 
 def test_split_frontmatter_bom_crlf_blank():
-    meta, body = split_frontmatter("\ufeff---\r\nid: a\r\nnotes:\r\nadded: 2026-01-02\r\n---\r\nbody")
+    meta, body = split_frontmatter(
+        "\ufeff---\r\nid: a\r\nnotes:\r\nadded: 2026-01-02\r\n---\r\nbody"
+    )
     assert meta == {"id": "a", "added": "2026-01-02"}
     assert body == "body"
     assert split_frontmatter("plain") == (None, "plain")
 
 
 def test_warnings_and_warn_types(tmp_path):
-    files = {"notes/ana.md": note("pilot", "anna", "", "[[nope]]"),
-             "notes/atlas.md": note("mech", "atlas", "added: someday\n")}
+    files = {
+        "notes/ana.md": note("pilot", "anna", "", "[[nope]]"),
+        "notes/atlas.md": note("mech", "atlas", "added: someday\n"),
+    }
     _, problems = make(tmp_path, files, warnings=["id"], warn_types=["mech"])
     sev = {p: p.severity for p in problems}
     assert sev["notes/ana.md: id 'anna' must equal filename 'ana'"] == "warning"
@@ -96,16 +118,26 @@ def test_require_schema_off(tmp_path):
 
 def test_unknown_warning_check(tmp_path):
     import pytest
+
     with pytest.raises(SystemExit, match="unknown check"):
         Config(root=tmp_path, dirs=[], warnings=["typo"])
 
 
 def test_report(tmp_path, capsys):
     from notes_kit import Problem, report
-    problems = [Problem("a.md: bad", "id"), Problem("b.md: meh", "id", "warning"), "c.md: plain text"]
+
+    problems = [
+        Problem("a.md: bad", "id"),
+        Problem("b.md: meh", "id", "warning"),
+        "c.md: plain text",
+    ]
     assert report({"a": 1}, problems) == 1
-    assert capsys.readouterr().out.splitlines() == ["a.md: bad", "c.md: plain text", "warning: b.md: meh",
-                                                    "1 notes, 2 error(s), 1 warning(s)"]
+    assert capsys.readouterr().out.splitlines() == [
+        "a.md: bad",
+        "c.md: plain text",
+        "warning: b.md: meh",
+        "1 notes, 2 error(s), 1 warning(s)",
+    ]
     assert report({"a": 1}, problems[1:2], quiet=True) == 0
     assert capsys.readouterr().out.splitlines() == ["ok: 1 notes, 1 warning(s) (hidden by --quiet)"]
 
@@ -113,15 +145,26 @@ def test_report(tmp_path, capsys):
 def test_engine_style_links(tmp_path):
     files = {
         "notes/Strahd.md": "---\ntype: pilot\nid: Strahd\naliases: [the Devil]\nhome: '[[Castle]]'\n---\n"
-                           "[[the devil]] [[lore/Deep/Barovia#History|B]] [[Missing]] [[missing]] [[Ghost^b1]]\n",
+        "[[the devil]] [[lore/Deep/Barovia#History|B]] [[Missing]] [[missing]] [[Ghost^b1]]\n",
         "notes/_template.md": "no frontmatter, skipped",
         "notes/drafts/x.md": "excluded folder",
         "lore/Deep/Barovia.md": "a link target, not a note",
     }
-    _, problems = make(tmp_path, files, aliases="aliases", links_ignore_case=True, frontmatter_links=True,
-                       link_targets=["lore"], skip=["_*"], exclude=["drafts"])
-    assert problems == ["notes/Strahd.md: broken link [[Castle]]", "notes/Strahd.md: broken link [[Missing]]",
-                        "notes/Strahd.md: broken link [[Ghost]]"]
+    _, problems = make(
+        tmp_path,
+        files,
+        aliases="aliases",
+        links_ignore_case=True,
+        frontmatter_links=True,
+        link_targets=["lore"],
+        skip=["_*"],
+        exclude=["drafts"],
+    )
+    assert problems == [
+        "notes/Strahd.md: broken link [[Castle]]",
+        "notes/Strahd.md: broken link [[Missing]]",
+        "notes/Strahd.md: broken link [[Ghost]]",
+    ]
 
 
 def test_links_case_sensitive_by_default(tmp_path):

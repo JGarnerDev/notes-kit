@@ -3,4 +3,14 @@
 from .cli import report
 from .validate import CHECKS, Config, Note, Problem, check, load, split_frontmatter, validate
 
-__all__ = ["CHECKS", "Config", "Note", "Problem", "check", "load", "report", "split_frontmatter", "validate"]
+__all__ = [
+    "CHECKS",
+    "Config",
+    "Note",
+    "Problem",
+    "check",
+    "load",
+    "report",
+    "split_frontmatter",
+    "validate",
+]
