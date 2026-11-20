@@ -2,6 +2,12 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.5.0 — 2026-11-20
+
+### Added
+
+- Schemas can `$ref` each other by filename (`allOf: [{$ref: entity.schema.yaml}]`), or by `$id` when they declare one, so types can share a base schema. Pair it with `unevaluatedProperties: false` in the type schema, since `additionalProperties` does not see the base's fields
+
 ## 0.4.0 — 2026-11-20
 
 ### Added

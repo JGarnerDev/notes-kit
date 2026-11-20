@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 
 KEBAB = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 WIKILINK = re.compile(r"\[\[([^\]]+)\]\]")
@@ -170,11 +172,23 @@ def link_target(raw: str) -> str:
 
 
 def load_validators(cfg: Config) -> dict[str, Draft202012Validator]:
-    return {
-        p.name.removesuffix(".schema.yaml"): Draft202012Validator(
-            yaml.load(p.read_text(encoding="utf-8"), Loader=Loader), format_checker=FormatChecker()
-        )
+    """One validator per `<name>.schema.yaml`. Schemas can `$ref` each other by filename
+    (`$ref: entity.schema.yaml`), or by `$id` when they declare one."""
+    schemas = {
+        p.name: yaml.load(p.read_text(encoding="utf-8"), Loader=Loader)
         for p in sorted((cfg.root / cfg.schemas).glob("*.schema.yaml"))
+    }
+    resources = [
+        (f, Resource.from_contents(s, default_specification=DRAFT202012))
+        for f, s in schemas.items()
+    ]
+    registry = Registry().with_resources(resources)
+    registry = registry.with_resources((r.id(), r) for _, r in resources if r.id())
+    return {
+        f.removesuffix(".schema.yaml"): Draft202012Validator(
+            s, registry=registry, format_checker=FormatChecker()
+        )
+        for f, s in schemas.items()
     }
 
 

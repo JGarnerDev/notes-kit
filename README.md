@@ -15,7 +15,7 @@ Shared validator for markdown notes with YAML frontmatter: JSON Schemas, ids, re
 For every `*.md` under the configured folders (except `CLAUDE.md` and `README.md`):
 
 - frontmatter is present and valid YAML (dates stay strings, so `format: date` checks them as written; blank fields count as unset)
-- it matches `schemas/<type>.schema.yaml` (JSON Schema 2020-12, in YAML)
+- it matches `schemas/<type>.schema.yaml` (JSON Schema 2020-12, in YAML). Schemas can share a base through `$ref: <name>.schema.yaml`
 - the id field equals the filename, and no two notes share a filename
 - optional: the type a folder requires, a filename pattern, leftover template placeholders
 - reference fields point at existing notes, optionally of a given type; `[[wikilinks]]` in the body resolve

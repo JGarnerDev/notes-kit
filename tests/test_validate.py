@@ -177,3 +177,26 @@ def test_note_head(tmp_path):
     notes, _ = make(tmp_path, {"notes/ana.md": "\ufeff" + note("pilot", "ana", "", "body\n")})
     assert notes["ana"].head == "---\ntype: pilot\nid: ana\n---\n"
     assert notes["ana"].body == "body\n"
+
+
+def test_schema_refs(tmp_path):
+    base = "$schema: https://json-schema.org/draft/2020-12/schema\nrequired: [name]\nproperties:\n  name: {type: string}\n"
+    tank = (
+        "$schema: https://json-schema.org/draft/2020-12/schema\n"
+        "allOf: [{$ref: base.schema.yaml}]\n"
+        "properties:\n  type: {const: tank}\n  id: {type: string}\n"
+        "unevaluatedProperties: false\n"
+    )
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "base.schema.yaml").write_text(base)
+    (tmp_path / "schemas" / "tank.schema.yaml").write_text(tank)
+    _, problems = make(
+        tmp_path,
+        {
+            "notes/ok.md": note("tank", "ok", "name: Ok\n"),
+            "notes/bad.md": note("tank", "bad", "color: red\n"),
+        },
+    )
+    assert not any("ok.md" in p for p in problems)
+    assert any("bad.md" in p and "'name' is a required property" in p for p in problems)
+    assert any("bad.md" in p and "color" in p for p in problems)
