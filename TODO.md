@@ -11,3 +11,9 @@ Claude keeps this list current: it removes items once they're done (git history 
 ## Loose
 
 (none)
+
+## Backlog
+
+Name and link only; notes are in `tasks/backlog/`. Don't open them or suggest these as next work unless Jeff asks.
+
+(none yet)
