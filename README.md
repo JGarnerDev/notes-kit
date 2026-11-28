@@ -75,6 +75,37 @@ problems += my_project_checks(notes)   # notes: {stem: Note(path, rel, meta, bod
 sys.exit(report(notes, problems))
 ```
 
+## Task notes
+
+`notes-kit tasks [ROOT]` lists open work across projects and checks it. It needs no config: it walks ROOT (dot folders and `node_modules` skipped), and every folder holding a `tasks/` folder is a project, named after its folder. Its task notes are `tasks/<name>.md`, `tasks/<name>/TODO.md` and the same under `tasks/backlog/`. Each starts with:
+
+```yaml
+---
+type: task
+summary: Switch oxlint to ESLint          # one line, at most 150 characters
+status: waiting                           # open | active | waiting | backlog
+next_by: claude                           # who acts next: jeff, claude, ben…
+waits_on: [typescript-eslint TS 7 support] # people or outside things, free text
+blocked_by: [local-models:setup]          # other tasks: <name> or <project>:<name>
+updated: 2026-11-28
+---
+```
+
+The schema is `src/notes_kit/task.schema.yaml`; no other fields are allowed. The checks on top of it:
+
+- `waiting` needs `waits_on` or `blocked_by`; `backlog` exactly when the note is under `tasks/backlog/`
+- `blocked_by` names an existing task (refs into projects outside ROOT are not checked)
+- the project's `TODO.md` links each backlog task under `## Backlog` and every other task under some other `##` section, and every link into a `tasks/` folder resolves. Items with no notes stay plain lines
+
+```sh
+notes-kit tasks ~/Desktop/Organized                 # every open task, then any problems
+notes-kit tasks . --by jeff --status waiting        # what waits on Jeff
+notes-kit tasks . --project gym --backlog --json    # one project, backlog included, as JSON
+notes-kit tasks . --project gym --check             # problems only, for a pre-commit hook
+```
+
+Exit code 1 when any selected project has a problem.
+
 ## How to resume
 
 1. Read [`TODO.md`](TODO.md); its **Next:** line says where to start.

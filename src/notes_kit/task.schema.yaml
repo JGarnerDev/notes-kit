@@ -1,0 +1,42 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: task.schema.yaml
+title: Task note
+description: >-
+  Frontmatter of a task note: tasks/<name>.md, or tasks/<name>/TODO.md for a task folder.
+  The project and the task's name come from the path, so they are not fields.
+type: object
+required: [type, summary, status, next_by, updated]
+additionalProperties: false
+properties:
+  type: {const: task}
+  summary:
+    description: One line on what to do; the item's line in TODO.md says the same.
+    type: string
+    minLength: 1
+    maxLength: 150
+  status:
+    description: >-
+      open (not started), active (being worked on), waiting (on a person, a thing outside
+      the projects, or another task), backlog (parked in tasks/backlog/). notes-kit also
+      checks that waiting has waits_on or blocked_by, and that backlog matches the folder.
+    enum: [open, active, waiting, backlog]
+  next_by:
+    description: Who acts next, lower case (jeff, claude, ben).
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+  waits_on:
+    description: People or outside things the task waits on, as free text.
+    type: array
+    minItems: 1
+    items: {type: string, minLength: 1}
+  blocked_by:
+    description: Other tasks this one waits on, as <name> (same project) or <project>:<name>.
+    type: array
+    minItems: 1
+    items:
+      type: string
+      pattern: "^([^:/\\\\]+:)?[a-z0-9]+(-[a-z0-9]+)*$"
+  updated:
+    description: When the frontmatter was last brought up to date.
+    type: string
+    format: date

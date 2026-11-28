@@ -2,6 +2,12 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.6.0 — 2026-11-28
+
+### Added
+
+- `notes-kit tasks [ROOT]`: finds every project under ROOT that has a `tasks/` folder, checks each task note's frontmatter against the bundled `task.schema.yaml` (`type: task`, `summary`, `status` open/active/waiting/backlog, `next_by`, optional `waits_on` and `blocked_by`, `updated`), checks `blocked_by` refs and that each `TODO.md` links its tasks in the right section, then lists the tasks. Filters `--status`, `--by`, `--project`, `--backlog`; `--json` for scripts, `--check` for hooks. `scan()` and `Task` are exported for projects' own scripts
+
 ## 0.5.0 — 2026-11-20
 
 ### Added

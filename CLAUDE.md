@@ -15,7 +15,8 @@ Shared validator for markdown notes with YAML frontmatter: JSON Schemas, ids, re
 | Path | Contents |
 | --- | --- |
 | `src/notes_kit/validate.py` | `Config` (read from a project's `[tool.notes-kit]`), loading notes, the checks |
-| `src/notes_kit/cli.py` | `notes-kit validate`, and `report()` for projects' own commands |
+| `src/notes_kit/cli.py` | `notes-kit validate` and `notes-kit tasks`, and `report()` for projects' own commands |
+| `src/notes_kit/tasks.py`, `task.schema.yaml` | task notes across projects: the bundled schema, the checks, the listing |
 | `tests/` | pytest, each test builds a small vault in a temp folder |
 | `tasks/<name>/` | one folder per piece of work: `TODO.md` checklist and `PLAN.md` |
 
