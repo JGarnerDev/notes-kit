@@ -2,6 +2,12 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.6.1 — 2026-12-05
+
+### Fixed
+
+- The CLI prints UTF-8 on every console: on Windows' default cp1252 code page, a note with an emoji made `notes-kit tasks` crash with `UnicodeEncodeError`
+
 ## 0.6.0 — 2026-11-28
 
 ### Added

@@ -77,7 +77,16 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--check", action="store_true", help="print problems only, not the task list")
     t.set_defaults(func=cmd_tasks)
     args = parser.parse_args(argv)
+    use_utf8_output()
     return args.func(args)
+
+
+def use_utf8_output() -> None:
+    """Print UTF-8 whatever the console's code page: notes hold emoji and accents, and
+    Windows' default cp1252 stdout raises UnicodeEncodeError on them."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
 
 
 if __name__ == "__main__":
