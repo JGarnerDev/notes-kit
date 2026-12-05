@@ -126,6 +126,12 @@ def test_todo_must_link_each_task_in_its_section(tmp_path):
     assert "proj/TODO.md: no line under ## Backlog links proj/tasks/backlog/gamma.md" in problems
 
 
+def test_open_and_backlog_tasks_may_share_a_name(tmp_path):
+    todo = TODO.replace("- [ ] Small", "- [ ] Gamma now: [g](tasks/gamma.md)\n- [ ] Small")
+    project(tmp_path, **{"tasks/gamma.md": task(), "TODO.md": todo})
+    assert scan(tmp_path).all_problems() == []
+
+
 def test_todo_wrong_section_and_broken_link(tmp_path):
     project(tmp_path)
     broken = TODO.replace(

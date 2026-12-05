@@ -2,6 +2,12 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.6.2 — 2026-12-05
+
+### Fixed
+
+- `notes-kit tasks` no longer mixes up an open task and a backlog task with the same name (`tasks/x.md` and `tasks/backlog/x.md`) when checking which `TODO.md` section links each
+
 ## 0.6.1 — 2026-12-05
 
 ### Fixed

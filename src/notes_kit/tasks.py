@@ -221,7 +221,9 @@ def check_todo(
     if not todo.is_file():
         return [Problem(f"{rel}: missing; the project has task notes", "refs")] if mine else []
     problems: list[Problem] = []
-    linked: dict[tuple[str, str], set[str]] = {}  # (project, task) -> sections linking it
+    # (project, task, in backlog) -> sections linking it; an open task and a backlog task may
+    # share a name, so the folder is part of the key.
+    linked: dict[tuple[str, str, bool], set[str]] = {}
     for section, target in todo_links(todo):
         hit = task_of(target, projects)
         if hit is None:
@@ -230,9 +232,9 @@ def check_todo(
             shown = target.relative_to(root).as_posix() if target.is_relative_to(root) else target
             problems.append(Problem(f"{rel}: links {shown}, which does not exist", "refs"))
             continue
-        linked.setdefault(hit[:2], set()).add(section)
+        linked.setdefault(hit, set()).add(section)
     for t in mine:
-        sections = linked.get((t.project, t.name), set())
+        sections = linked.get((t.project, t.name, t.in_backlog), set())
         open_sections = sorted(sections - {BACKLOG})
         if t.in_backlog:
             if BACKLOG not in sections:
