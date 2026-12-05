@@ -6,7 +6,7 @@
 #   Python            ruff format, then ruff check --fix      blocks on ruff errors
 # A missing tool skips its step with a note.
 # Setup, once per clone: git config core.hooksPath .githooks
-# Tools: npm i -g markdownlint-cli2@0.13.0; prettier and oxlint are devDependencies (npm install);
+# Tools: npm i -g markdownlint-cli2@0.24.2; prettier and oxlint are devDependencies (npm install);
 # ruff runs through uvx at the version below.
 # After fixing a lint error by hand, add how to avoid it to .claude/rules/LINT.md.
 
@@ -35,7 +35,7 @@ if staged '*.md'; then
     xargs -0 markdownlint-cli2 --fix < "$list" >/dev/null 2>&1
     xargs -0 git add < "$list"
   else
-    echo "pre-commit: markdownlint-cli2 not found; skipping Markdown (npm i -g markdownlint-cli2@0.13.0)" >&2
+    echo "pre-commit: markdownlint-cli2 not found; skipping Markdown (npm i -g markdownlint-cli2@0.24.2)" >&2
   fi
 fi
 
