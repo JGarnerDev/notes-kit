@@ -150,6 +150,10 @@ def read_task(
         )
     if task.status == "waiting" and not (meta.get("waits_on") or meta.get("blocked_by")):
         problems.append(Problem(f"{rel}: status waiting needs waits_on or blocked_by", "schema"))
+    if not in_backlog and meta.get("next_by") == "jeff" and not meta.get("ask"):
+        problems.append(
+            Problem(f"{rel}: next_by jeff needs an ask: the one question for Jeff", "schema")
+        )
     if not in_backlog and task.status == "backlog":
         problems.append(
             Problem(f"{rel}: has status backlog but is not in tasks/backlog/", "schema")

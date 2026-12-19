@@ -87,6 +87,32 @@ def test_unknown_field_and_bad_date(tmp_path):
     assert any("updated: '2026-13-01' is not a 'date'" in p for p in problems)
 
 
+def test_next_by_jeff_needs_a_question(tmp_path):
+    for_jeff = task().replace("next_by: claude", "next_by: jeff")
+    project(
+        tmp_path,
+        **{
+            "tasks/alpha.md": for_jeff,
+            "tasks/beta/TODO.md": task("active", extra="ask: Keep it short\n"),
+            "tasks/backlog/gamma.md": task("backlog").replace("next_by: claude", "next_by: jeff"),
+        },
+    )
+    problems = scan(tmp_path).all_problems()
+    assert "proj/tasks/alpha.md: next_by jeff needs an ask: the one question for Jeff" in problems
+    # an ask is a question
+    assert any("tasks/beta/TODO.md: ask: 'Keep it short' does not match" in p for p in problems)
+    # backlog notes wait on no one yet
+    assert not any("gamma" in p for p in problems)
+
+
+def test_next_by_jeff_with_an_ask_is_clean(tmp_path):
+    for_jeff = task(extra="ask: Ship it this week?\n").replace("next_by: claude", "next_by: jeff")
+    project(tmp_path, **{"tasks/alpha.md": for_jeff})
+    found = scan(tmp_path)
+    assert found.all_problems() == []
+    assert next(t for t in found.tasks if t.name == "alpha").meta["ask"] == "Ship it this week?"
+
+
 def test_backlog_status_matches_folder(tmp_path):
     project(
         tmp_path,

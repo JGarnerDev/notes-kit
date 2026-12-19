@@ -2,6 +2,12 @@
 
 Newest first. Bump rules are in `CLAUDE.md` (Versioning).
 
+## 0.7.0 — 2026-12-19
+
+### Added
+
+- Task notes take `ask`, the one plain question for Jeff (ending in `?`, at most 200 characters); `notes-kit tasks --check` requires it on every open note with `next_by: jeff`, so a note waiting on him always says what it asks
+
 ## 0.6.2 — 2026-12-05
 
 ### Fixed

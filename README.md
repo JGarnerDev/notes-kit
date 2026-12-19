@@ -84,7 +84,8 @@ sys.exit(report(notes, problems))
 type: task
 summary: Switch oxlint to ESLint          # one line, at most 150 characters
 status: waiting                           # open | active | waiting | backlog
-next_by: claude                           # who acts next: jeff, claude, ben…
+next_by: jeff                             # who acts next: jeff, claude, ben…
+ask: Switch now, or wait for TS 7 support? # the one question for Jeff (needed when next_by is jeff)
 waits_on: [typescript-eslint TS 7 support] # people or outside things, free text
 blocked_by: [local-models:setup]          # other tasks: <name> or <project>:<name>
 updated: 2026-11-28
@@ -93,6 +94,7 @@ updated: 2026-11-28
 
 The schema is `src/notes_kit/task.schema.yaml`; no other fields are allowed. The checks on top of it:
 
+- `next_by: jeff` needs `ask`: one plain question, ending in `?`, that he can answer without opening the note (backlog notes excepted)
 - `waiting` needs `waits_on` or `blocked_by`; `backlog` exactly when the note is under `tasks/backlog/`
 - `blocked_by` names an existing task (refs into projects outside ROOT are not checked)
 - the project's `TODO.md` links each backlog task under `## Backlog` and every other task under some other `##` section, and every link into a `tasks/` folder resolves. Items with no notes stay plain lines

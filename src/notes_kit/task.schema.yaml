@@ -24,6 +24,14 @@ properties:
     description: Who acts next, lower case (jeff, claude, ben).
     type: string
     pattern: "^[a-z][a-z0-9-]*$"
+  ask:
+    description: >-
+      The one plain question for Jeff, answerable without opening the note. notes-kit
+      requires it when next_by is jeff.
+    type: string
+    minLength: 1
+    maxLength: 200
+    pattern: "\\?$"
   waits_on:
     description: People or outside things the task waits on, as free text.
     type: array
