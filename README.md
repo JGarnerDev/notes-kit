@@ -3,7 +3,7 @@ type: doc
 purpose: What notes-kit is, how a project configures it, and how to resume work.
 audience: [claude, human]
 updated: 2026-11-18
-see_also: [CLAUDE.md, TODO.md]
+see_also: [AGENTS.md, TODO.md]
 ---
 
 # notes-kit
@@ -118,7 +118,7 @@ Exit code 1 when any selected project has a problem.
 
 | Path | Contents |
 | --- | --- |
-| `CLAUDE.md` | working rules for Claude |
+| `AGENTS.md`, `CLAUDE.md` | working rules for every agent, and Claude's additions |
 | `TODO.md` | next step, loose items, index of `tasks/` |
 | `VERSION`, `CHANGELOG.md` | current version and what changed |
 | `src/notes_kit/` | the library and CLI |

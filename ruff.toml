@@ -1,5 +1,5 @@
 # Shared across Organized projects (source: hub new-project starter).
-# Errors block the commit (.githooks/pre-commit). How to avoid each: .claude/rules/LINT.md
+# Errors block the commit (.githooks/pre-commit). How to avoid each: AGENTS.md, Lint
 line-length = 100
 target-version = "py314"
 include = ["*.py", "*.pyi"]  # not the Python blocks inside Markdown

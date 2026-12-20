@@ -8,7 +8,7 @@
 # Setup, once per clone: git config core.hooksPath .githooks
 # Tools: npm i -g markdownlint-cli2@0.24.2; prettier and oxlint are devDependencies (npm install);
 # ruff runs through uvx at the version below.
-# After fixing a lint error by hand, add how to avoid it to .claude/rules/LINT.md.
+# After fixing a lint error by hand, add how to avoid it to AGENTS.md (Lint).
 
 RUFF=ruff@0.17.6
 
